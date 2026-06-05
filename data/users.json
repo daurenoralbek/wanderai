@@ -1,0 +1,37 @@
+[
+  {
+    "id": "be0a4017-4d91-4aa8-9093-bbcd2ea00a03",
+    "name": "Test User",
+    "email": "test@example.com",
+    "passwordHash": "scrypt$16384$8$1$8bee7e6627260d818caa1c958bf4afb5$c5bc3f90ef9d8d2b4f8bba7a93c4a186238b810896624d94cd201726080c28e63865fdfcbc5bdbf7d188dfde84db7e3dfe8e17326cc2064bbd5f7dae1442ae5a",
+    "createdAt": 1779402188875
+  },
+  {
+    "id": "2d93411b-b8db-4639-8192-68110a18d8a4",
+    "name": "Real Test",
+    "email": "real@example.com",
+    "passwordHash": "scrypt$16384$8$1$d5077c9e4d52acf5f71ccd7eb3240803$2175ef18b2b1fedf1b3bf7c265de3965a71f8651ae1e44772d294b3dd3eb94cb9955abb195b44bef3a64585791314ea7a8b649c5b1ee9aba97dc1ea36c1c5a9e",
+    "createdAt": 1779402337811
+  },
+  {
+    "id": "2432279f-5636-4c5f-a61a-1a60a78b491b",
+    "name": "Daure Test",
+    "email": "daure@test.com",
+    "passwordHash": "scrypt$16384$8$1$ca13ff39460feb7eea687b45adcb076b$adc6c7d0573a32e24da069a4bcaa1370e68891792e559e6972ffa921cb1140a6cc8905506d95978e42311123bd31448a16397d3ba96985a32792be869f7d1a6d",
+    "createdAt": 1779402397998
+  },
+  {
+    "id": "ba735f11-edd7-402e-9036-1952ea94770b",
+    "name": "Dauren Oralbek",
+    "email": "daurenoralbek2402@gmail.com",
+    "passwordHash": "scrypt$16384$8$1$f41c2b05d74856bab42700998907937b$fb2872da89602e401474bafe2b34294d107c13fbd56dafbfc0b487d14239e35237099167aea3076f57380a6c7dc3a1c820f3128af89dedbb629bc2188887ad10",
+    "createdAt": 1779402503797
+  },
+  {
+    "id": "903d73bd-0d00-472d-ae02-3182a8a38d4a",
+    "name": "Deploy Test",
+    "email": "deploy@test.com",
+    "passwordHash": "scrypt$16384$8$1$699a76c91ba34961fc2a232b47aee97a$18d64bdfecb32cba43344c1dac0333be2d415ed7926dd1d88f2bae231a054318a0d5b98cf4e44f9ea866c9de3462b2a9d8d3a77405ba6c7e904529b4a18cf611",
+    "createdAt": 1779404508688
+  }
+]

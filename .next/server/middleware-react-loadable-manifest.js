@@ -1,0 +1,1 @@
+self.__REACT_LOADABLE_MANIFEST="{\"app\\\\trip\\\\TripClient.tsx -> @/components/TripMap\":{\"id\":\"app\\\\trip\\\\TripClient.tsx -> @/components/TripMap\",\"files\":[\"static/css/_app-pages-browser_components_TripMap_tsx.css\",\"static/chunks/_app-pages-browser_components_TripMap_tsx.js\"]}}"

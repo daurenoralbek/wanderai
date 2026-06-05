@@ -1,0 +1,6 @@
+{
+  "/page": "app/page.js",
+  "/trip/page": "app/trip/page.js",
+  "/api/auth/me/route": "app/api/auth/me/route.js",
+  "/api/generate-itinerary/route": "app/api/generate-itinerary/route.js"
+}
