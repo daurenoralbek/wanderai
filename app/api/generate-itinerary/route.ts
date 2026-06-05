@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { streamCompletion } from '@/lib/llm';
+import { classifyPreferences, styleLabel } from '@/lib/tripStyleModel';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,15 +37,19 @@ function buildUserPrompt(
   destination: string,
   duration: number,
   preferences: string,
-  locale: string
+  locale: string,
+  styleHint: string | null
 ) {
   const lang = LANGUAGE_NAMES[locale] || 'English';
   const prefs =
     preferences && preferences.trim().length > 0
       ? preferences
       : 'general sightseeing';
+  const styleLine = styleHint
+    ? `\nOur trip-style classifier predicts this traveler's overall style is "${styleHint}". Lean the vibe and pacing toward that style while still honoring the explicit interests above.`
+    : '';
   return `Create a ${duration}-day itinerary for ${destination}.
-The traveler is interested in: ${prefs}.
+The traveler is interested in: ${prefs}.${styleLine}
 Write everything in ${lang}.
 
 Return ONLY a JSON object in this exact format:
@@ -94,6 +99,17 @@ export async function POST(req: NextRequest) {
   const preferences = (body.preferences || '').toString().trim();
   const locale = (body.locale || 'en').toString().trim().slice(0, 5);
 
+  // Deep-learning step: classify the trip style from the chosen preferences
+  // and feed that prediction into the generative (LLM) prompt below.
+  const prefList = preferences
+    ? preferences.split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
+  let styleHint: string | null = null;
+  if (prefList.length > 0) {
+    const pred = classifyPreferences(prefList);
+    if (pred.hasSignal) styleHint = styleLabel(pred.style, 'en');
+  }
+
   if (!destination || !duration) {
     return new Response(
       JSON.stringify({ error: 'destination and duration are required' }),
@@ -111,9 +127,18 @@ export async function POST(req: NextRequest) {
           messages: [
             {
               role: 'user',
-              content: buildUserPrompt(destination, duration, preferences, locale),
+              content: buildUserPrompt(
+                destination,
+                duration,
+                preferences,
+                locale,
+                styleHint
+              ),
             },
           ],
+          // Size the output to the trip length but stay within Groq's free
+          // tokens-per-minute budget (prompt is ~0.6k, free TPM ~12k).
+          maxTokens: Math.min(9000, 1200 + duration * 600),
           onToken: (txt) => controller.enqueue(encoder.encode(txt)),
         });
         controller.close();

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ChatPanel from '@/components/ChatPanel';
 import ItineraryView from '@/components/ItineraryView';
+import InsightsPanel from '@/components/InsightsPanel';
 import LoadingItinerary from '@/components/LoadingItinerary';
 import type { Itinerary } from '@/lib/llm';
 import { parsePartialJson } from '@/lib/partialJson';
@@ -194,14 +195,22 @@ export default function TripClient() {
             {!hasContent ? (
               <LoadingItinerary destination={destination} duration={duration} />
             ) : (
-              <ItineraryView
-                data={streamed}
-                destination={destination}
-                duration={duration}
-                preferences={preferences}
-                activeDay={activeDay}
-                onSelectDay={setActiveDay}
-              />
+              <>
+                <ItineraryView
+                  data={streamed}
+                  destination={destination}
+                  duration={duration}
+                  preferences={preferences}
+                  activeDay={activeDay}
+                  onSelectDay={setActiveDay}
+                />
+                <InsightsPanel
+                  destination={destination}
+                  durationDays={duration}
+                  preferences={preferences}
+                  itinerary={streamed}
+                />
+              </>
             )}
           </div>
           <div className="lg:col-span-1 space-y-6 lg:sticky lg:top-24">

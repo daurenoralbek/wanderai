@@ -111,6 +111,12 @@ export async function POST(req: NextRequest) {
     finalUserMessage,
   ];
 
+  // The refinement prompt carries the whole itinerary back to the model, so
+  // size the reply to the remaining free-tier budget (~12k tokens/min): rough
+  // input estimate ≈ chars/4, then leave the rest (capped) for the answer.
+  const estInputTokens = Math.ceil(JSON.stringify(itinerary).length / 4) + 400;
+  const refineMaxTokens = Math.max(1024, Math.min(8000, 10800 - estInputTokens));
+
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
@@ -118,6 +124,7 @@ export async function POST(req: NextRequest) {
         await streamCompletion({
           system: systemPrompt(locale),
           messages,
+          maxTokens: refineMaxTokens,
           onToken: (txt) => controller.enqueue(encoder.encode(txt)),
         });
         controller.close();

@@ -33,6 +33,10 @@ export type Itinerary = {
 
 const ANTHROPIC_MODEL = 'claude-sonnet-4-20250514';
 const GEMINI_MODEL = 'gemini-2.5-flash';
+// Groq exposes an OpenAI-compatible API. Free, fast inference.
+// Override the model via GROQ_MODEL in .env.local if you like.
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 
 let _dotenvCache: Record<string, string> | null = null;
 
@@ -73,9 +77,10 @@ function resolveKey(name: string): string | null {
   return null;
 }
 
-export type Provider = 'gemini' | 'anthropic';
+export type Provider = 'groq' | 'gemini' | 'anthropic';
 
 export function activeProvider(): Provider | null {
+  if (resolveKey('GROQ_API_KEY')) return 'groq';
   if (resolveKey('GEMINI_API_KEY') || resolveKey('GOOGLE_API_KEY')) return 'gemini';
   if (resolveKey('ANTHROPIC_API_KEY')) return 'anthropic';
   return null;
@@ -105,7 +110,83 @@ export type StreamArgs = {
   system: string;
   messages: ChatTurn[];
   onToken: (text: string) => void;
+  /** Upper bound on generated tokens. Keep modest on Groq's free TPM tier. */
+  maxTokens?: number;
 };
+
+// Groq's OpenAI-compatible streaming chat completions, parsed from the SSE body.
+// Implemented with fetch so no extra dependency is needed.
+async function streamGroq({
+  system,
+  messages,
+  onToken,
+  maxTokens,
+}: StreamArgs): Promise<void> {
+  const key = resolveKey('GROQ_API_KEY');
+  if (!key) throw new Error('Missing GROQ_API_KEY');
+  const model = resolveKey('GROQ_MODEL') || GROQ_MODEL;
+
+  const res = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${key}`,
+    },
+    body: JSON.stringify({
+      model,
+      stream: true,
+      temperature: 0.6,
+      // Groq's free tier caps tokens-per-minute (~12k). Callers size this to
+      // the request; fall back to a safe default that fits the free budget.
+      max_tokens: maxTokens ?? 8000,
+      messages: [
+        { role: 'system', content: system },
+        ...messages.map((m) => ({ role: m.role, content: m.content })),
+      ],
+    }),
+  });
+
+  if (!res.ok || !res.body) {
+    let detail = '';
+    try {
+      detail = await res.text();
+    } catch {
+      /* ignore */
+    }
+    throw new Error(
+      `Groq API error ${res.status} ${res.statusText}${
+        detail ? `: ${detail.slice(0, 300)}` : ''
+      }`
+    );
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    // SSE: one event per line, prefixed with "data: ".
+    let nl: number;
+    while ((nl = buffer.indexOf('\n')) !== -1) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line || !line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return;
+      try {
+        const json = JSON.parse(data);
+        const token: string | undefined = json?.choices?.[0]?.delta?.content;
+        if (token) onToken(token);
+      } catch {
+        /* ignore keep-alives / partial frames */
+      }
+    }
+  }
+}
 
 export async function streamCompletion({
   system,
@@ -115,8 +196,13 @@ export async function streamCompletion({
   const provider = activeProvider();
   if (!provider) {
     throw new Error(
-      'No LLM API key found. Add GEMINI_API_KEY (free at https://aistudio.google.com/app/apikey) or ANTHROPIC_API_KEY to .env.local.'
+      'No LLM API key found. Add GROQ_API_KEY (free at https://console.groq.com/keys), or GEMINI_API_KEY / ANTHROPIC_API_KEY, to .env.local.'
     );
+  }
+
+  if (provider === 'groq') {
+    await streamGroq({ system, messages, onToken });
+    return;
   }
 
   if (provider === 'gemini') {
